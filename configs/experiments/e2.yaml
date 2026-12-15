@@ -1,0 +1,9 @@
+# E2 (spec §9.3): heterogeneous 3-agent + communication, pure team-relative
+# GRPO (the ablation baseline for E4).
+runtime:
+  team_size: 3
+  communication: true
+  role_profile: general
+
+training:
+  advantage: team

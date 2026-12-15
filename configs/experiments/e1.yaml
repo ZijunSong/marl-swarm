@@ -1,0 +1,9 @@
+# E1 (spec §9.3): homogeneous 3-agent control — communication on, shared role
+# prompt, pure team advantage.
+runtime:
+  team_size: 3
+  communication: true
+  role_profile: homogeneous
+
+training:
+  advantage: team

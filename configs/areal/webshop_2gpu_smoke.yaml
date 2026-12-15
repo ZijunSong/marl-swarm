@@ -1,0 +1,159 @@
+# WebShop two-GPU smoke (plan v2 §8.1, "两卡真实 smoke" column).
+# P=1, G=2, B=3072, per-request cap 128, context 4096, 1 real update.
+# Fixture-mode WebShop (configs/benchmarks/webshop.yaml fixture_mode: true)
+# until official assets are staged.
+#
+#   python -m marl.backends.areal.train \
+#       --config configs/areal/webshop_2gpu_smoke.yaml --experiment e2 --seed 17
+
+experiment_name: s3_webshop_smoke
+trial_name: e2-seed17
+tokenizer_path: ${actor.path}
+seed: 17
+total_train_epochs: 1
+
+dynamic_bs: false
+critic: null
+ref: null
+cluster:
+  fileroot: runs      # run_dir = fileroot/experiment_name/trial_name
+  n_nodes: 1
+  n_gpus_per_node: 2
+scheduler:
+  type: local
+train_dataset:
+  batch_size: 1                 # = P
+  shuffle: false
+gconfig:
+  n_samples: 1
+  temperature: 1.0
+  top_p: 1.0
+  frequency_penalty: 0.0
+  reward_normalization: false
+rollout:
+  experiment_name: ${experiment_name}
+  trial_name: ${trial_name}
+  fileroot: ${cluster.fileroot}
+  tokenizer_path: ${tokenizer_path}
+  _version: v1
+  backend: "vllm:d1"
+  consumer_batch_size: ${train_dataset.batch_size}
+  # p1 挂死根因：漏官方 countdown 模板的 consumer_batch_size（默认 1）。
+  # staleness_capacity=(offpolicyness+version+1)×consumer_bs−(accepted+running)，
+  # max_head_offpolicyness=0 + consumer_bs=1 → 每权重版本只放行 1 个在途样本，
+  # 第一个样本 accepted 后 capacity=0，P>1 的其余任务永不提交=静默挂死。
+  max_head_offpolicyness: 0
+  use_lora: true
+  scheduling_spec:           # countdown 模板字段：worker 必须认领 GPU，缺了本地调度器会写空 CUDA_VISIBLE_DEVICES、torch 看到 0 卡（r8 根因）
+    - task_type: worker
+      port_count: 2
+      gpu: 1
+      mem: 32
+      cmd: python -m areal.infra.rpc.rpc_server
+vllm:
+  model: ${actor.path}   # official countdown template interpolates actor.path here — without it get_py_cmd skips the empty field and vLLM falls back to its internal default (r7 root cause)
+  enable_lora: true
+  max_lora_rank: 16
+actor:
+  experiment_name: ${experiment_name}
+  trial_name: ${trial_name}
+  path: /mnt/songzijun/models/Qwen3-4B-Instruct-2507
+  _version: v1
+  backend: "fsdp:d1"
+  dtype: bfloat16
+  attn_impl: eager         # smoke: no flash-attn dep
+  disable_dropout: true
+  gradient_checkpointing: true
+  use_lora: true
+  scheduling_spec:           # countdown 模板字段：同上，缺 gpu 会导致空 CUDA_VISIBLE_DEVICES（r8 根因）
+    - task_type: worker
+      port_count: 2
+      gpu: 1
+      mem: 32
+      cmd: python -m areal.infra.rpc.rpc_server
+  weight_update_mode: disk
+  lora_rank: 16
+  lora_alpha: 32
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+  optimizer:
+    lr: 5.0e-6
+    gradient_clipping: 1.0
+  # r15: ppo_n_minibatches=1 fed the whole step batch (4 rows × padded width)
+  # through one forward/backward → 21.95 GiB logits alloc OOM on a 79G card
+  # (75.24G in use, 24.13G fragmented reserved-but-unallocated).  n_mbs=2
+  # halves the per-pass activation; token-level loss aggregation is computed
+  # per microbatch by prepared_loss.for_steps (official path), so team-equal
+  # scaling is unaffected.
+  mb_spec:
+    # r17: compute_logp 前向的微批由 mb_spec 控制（ppo_n_minibatches 只管
+    # ppo_update）。默认 n_mbs=1 把整步 batch 打包成 1 个微批，全词表 fp32
+    # logits 单笔 50.77 GiB 爆卡；官方 countdown 用 max_tokens_per_mb=8192。
+    max_tokens_per_mb: 8192
+  ppo_n_minibatches: 2
+  loss_aggregation: token_mean
+  eps_clip: 0.2
+  eps_clip_higher: null
+  c_clip: null
+  kl_ctl: 0.0
+  importance_sampling_level: token
+  use_decoupled_loss: false
+  # r16: false 跳过 compute_logp 前向 → actor 侧 prox_logp=None，默认
+  # prox_logp_method=recompute 即炸；官方 countdown/agent_workflow/camel
+  # 均为 true（trainer 走一次前向，与更新解耦）。reuse_train_logp 口径与
+  # ppo_n_minibatches>1 互斥，不可用。
+  recompute_logprob: true
+  reward_bias: 0.0
+  reward_scaling: 1.0
+  reward_norm: null
+  adv_norm: null
+  rejection_sampling: null
+  mask_no_eos_with_zero: false
+  advantage:
+    compute:
+      implementation: marl.backends.areal.advantage.precomputed_team_advantage
+recover:
+  experiment_name: ${experiment_name}
+  trial_name: ${trial_name}
+  fileroot: ${cluster.fileroot}
+  mode: "on"
+  freq_steps: 1
+
+saver:
+  experiment_name: ${experiment_name}
+  trial_name: ${trial_name}
+  fileroot: ${cluster.fileroot}
+  freq_epochs: 1
+  freq_steps: null
+  freq_secs: null
+evaluator:
+  experiment_name: ${experiment_name}
+  trial_name: ${trial_name}
+  fileroot: ${cluster.fileroot}
+  freq_epochs: null
+  freq_steps: null
+  freq_secs: null
+stats_logger:
+  experiment_name: ${experiment_name}
+  trial_name: ${trial_name}
+  fileroot: ${cluster.fileroot}
+  wandb:
+    mode: disabled
+perf_tracer:
+  experiment_name: ${experiment_name}
+  trial_name: ${trial_name}
+  fileroot: ${cluster.fileroot}
+  enabled: false
+
+# ---- marl layer ------------------------------------------------------------
+marl:
+  benchmark: webshop
+  workflow_concurrency: 2
+  max_group_retries: 2
+  runtime:
+    team_token_budget: 3072
+    chunk_tokens: 128
+    max_request_tokens: 128
+    context_limit: 4096
+  rollout:
+    problems_per_update: 1      # P
+    attempts_per_problem: 2     # G

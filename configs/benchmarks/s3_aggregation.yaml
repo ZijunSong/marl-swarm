@@ -1,0 +1,14 @@
+# s3 private number aggregation fixture (spec §2.1)
+benchmark:
+  name: s3_aggregation
+  score_mode: binary
+  fixture_mode: true
+
+runtime:
+  team_size: 4                  # paper configuration for this task
+  submission_mode: s3_max_final
+  final_phase_enabled: true
+  team_token_budget: 8192
+  team_env_action_budget: 8     # no env ops in this task
+  max_tool_requests: 64
+  chunk_tokens: 256

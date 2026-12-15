@@ -1,0 +1,17 @@
+# SWE-bench Verified (spec §6.4): 500 evaluation-only instances; training pool
+# attaches SWE-smith when staged.  Official FAIL_TO_PASS / PASS_TO_PASS grading.
+benchmark:
+  name: swebench
+  score_mode: binary
+  fixture_mode: true
+  assets:
+    action_protocol: structured_tools
+
+runtime:
+  team_size: 3
+  submission_mode: single_submit
+  team_token_budget: 32768
+  team_env_action_budget: 60
+  team_test_exec_budget: 12
+  max_tool_requests: 200
+  chunk_tokens: 768

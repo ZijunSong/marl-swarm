@@ -1,0 +1,29 @@
+# CPU smoke preset: s3 aggregation fixture (spec §2 validation row 1).
+# Fixture-level validation only — not a formal result.
+benchmark:
+  name: s3_aggregation
+  score_mode: binary
+
+runtime:
+  team_size: 4
+  communication: true
+  role_profile: general
+  submission_mode: s3_max_final
+  final_phase_enabled: true
+  team_token_budget: 8192
+  team_env_action_budget: 8
+  max_tool_requests: 64
+  chunk_tokens: 256
+  final_answer_reserve: 128
+  seed: 17
+
+rollout:
+  engine: scripted
+  attempts_per_problem: 4
+
+training:
+  token_cost_coef: 0.25
+  advantage: collaboration_graph
+
+run:
+  run_dir: runs

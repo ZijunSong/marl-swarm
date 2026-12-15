@@ -1,0 +1,17 @@
+# s3 tree room exploration fixture (spec §2.1): depth 3 -> 391 rooms
+benchmark:
+  name: s3_exploration
+  score_mode: binary
+  fixture_mode: true
+  assets:
+    depth: 3
+    branching: 3
+    corridor_length: 10
+
+runtime:
+  team_size: 4
+  submission_mode: first_env_success
+  team_token_budget: 16384
+  team_env_action_budget: 400   # 30 moves per member + look calls
+  max_tool_requests: 600
+  chunk_tokens: 256

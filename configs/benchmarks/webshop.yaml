@@ -1,0 +1,22 @@
+# WebShop (spec §6.1): official reward = r_i * r_t; splits test [0,500) /
+# dev [500,1500) / train [1500,n); harsh reward = option match.
+benchmark:
+  name: webshop
+  score_mode: official_reward
+  fixture_mode: true            # fixture catalog until official assets staged
+  assets:
+    catalog_size: 200
+    action_protocol: structured_tools
+    # official WebShop assets (Phase 2 staging; only used when
+    # fixture_mode=false via marl.benchmark_overrides)
+    webshop_root: /mnt/songzijun/datasets/webshop
+    frozen_goals_file: frozen_goals.json   # rsi_webshop_frozen_v1, 12087 goals
+    train_split_start: 1500     # §6.1 splits: test [0,500) / dev [500,1500) / train [1500,n)
+
+runtime:
+  team_size: 3
+  submission_mode: single_submit
+  team_token_budget: 16384
+  team_env_action_budget: 80
+  max_tool_requests: 160
+  chunk_tokens: 512

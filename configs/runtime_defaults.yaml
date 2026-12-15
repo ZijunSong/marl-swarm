@@ -1,0 +1,67 @@
+# Global defaults (spec §9.3 layer 1).  Benchmark yamls override per domain;
+# experiment yamls override only the contrast fields (runtime.team_size,
+# runtime.communication, runtime.role_profile, training.advantage).
+benchmark:
+  name: s3_aggregation
+  score_mode: binary            # binary | official_reward
+  fixture_mode: true            # offline fixtures until official assets staged
+  assets: {}
+
+runtime:
+  team_size: 3                  # heterogeneous default (planner/executor/verifier)
+  communication: true
+  role_profile: general         # general | coding | homogeneous
+  submission_mode: single_submit  # s3_max_final | first_env_success | single_submit
+  team_token_budget: 12288      # B (includes reserved final tokens)
+  team_env_action_budget: 60
+  team_test_exec_budget: null   # set per benchmark (code domains)
+  max_tool_requests: 120        # messages/artifacts/actions combined
+  chunk_tokens: 512
+  max_request_tokens: 512
+  final_answer_reserve: 128     # per member, inside B
+  context_limit: 32768
+  final_phase_enabled: false    # s3_max_final only
+  seed: 17
+
+rollout:
+  problems_per_update: 4        # P
+  attempts_per_problem: 4       # G
+  max_policy_lag: 0
+  temperature: 1.0
+  top_p: 1.0
+  min_p: 0.0
+  top_k: -1                     # disabled (spec §5.2)
+  engine: scripted              # scripted | vllm
+  vllm:
+    model: Qwen/Qwen3-4B-Instruct-2507
+    n_workers: 6
+    tensor_parallel_size: 1
+    max_num_seqs: 16
+    dtype: bfloat16
+    enable_lora: true
+    max_lora_rank: 16
+
+training:
+  objective: grpo_clip          # grpo_clip | s3_icepop
+  clip_epsilon: 0.2
+  token_cost_coef: 0.0          # λ_cost; target benchmarks start at 0
+  advantage: team               # team | collaboration_graph (E4)
+  graph_coef: 0.25              # λ_graph
+  graph_config: configs/graph/default.yaml
+  ppo_epochs: 1
+  kl_coef: 0.0
+  updates: 30
+  lr: 5.0e-6
+  grad_clip: 1.0
+  microbatch_spans: 8
+  lora:
+    r: 16
+    alpha: 32
+    dropout: 0.0
+    target_modules: [q_proj, k_proj, v_proj, o_proj]
+  seed: 17
+
+run:
+  run_dir: runs
+  experiment: e2
+  name: dev

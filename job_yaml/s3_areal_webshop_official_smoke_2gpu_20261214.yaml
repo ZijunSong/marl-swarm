@@ -1,0 +1,27 @@
+# s3 Phase-2 WS-D：WebShop 官方模式两卡冒烟（fixture_mode=false 全量资产；smoke 级，非正式）。
+# 前置: r18 冒烟 GREEN（t-20261212170001-twig3, 形式链路）+ WS-A.3 97/97 +
+#       WS-C 真实环境正/负/并发三项 PASSED + 全量索引实测（创建 320s/17.5GB/env 绑定 0.11s）。
+# 与 r18 yaml 的差异: 脚本=areal_webshop_official_smoke.sh，console 落 runs/areal_smoke_official/。
+# 文档: docs/s3_phase2_webshop_staging_20261214.md
+jobName: "s3-areal-webshop-official-smoke2gpu-20261214-o1"
+description: "s3 Phase2 WS-D official-mode 2-GPU smoke: fixture_mode=false, frozen train goals [1500,1508), official grader webshop_official_reward_v1, shared OfficialWebShopRuntime full assets (index loads ~5.3min per rollout worker). Mount-wait 3600s + retry 10. smoke-level, NOT formal."
+accessType: "PUBLIC"
+tags: ["<QUEUE_TAG>"]
+imageConfig:
+  imageUrl: "<IMAGE_URL>"
+  imageCommand: "mkdir -p /mnt/songzijun/marl-swarm/runs/areal_smoke_official 2>/dev/null; probe=/mnt/songzijun/marl-swarm/scripts/areal_webshop_official_smoke.sh; for i in $(seq 1 180); do [ -f $probe ] && break; if [ $((i % 10)) -eq 0 ]; then echo \"[mount-wait] probe $i/180 $(date +%H:%M:%S) still waiting\"; fi; sleep 20; done; if [ ! -f $probe ]; then echo \"FATAL: /mnt/songzijun not visible on $(hostname) after 3600s (juicefs mount flap)\"; mount | grep -i juicef; df -h /mnt 2>&1 | head -5; exit 97; fi; export CUDA_VISIBLE_DEVICES=0,1; AREAL_SMOKE_TAG=o1 bash $probe 2>&1 | tee /mnt/songzijun/marl-swarm/runs/areal_smoke_official/o1_console.log; exit ${PIPESTATUS[0]}"
+queueId: "<QUEUE_ID>"
+priority: 5
+framework: "pytorch"
+resourceConfigs:
+  - nodeRole: "worker"
+    nodeNumber: 1
+    perNodeResourceSpec:
+      resourcePriority: "GUARANTEED_PUBLIC"
+      resourceName: "<RESOURCE_NAME>"
+      resourceNumber: 2
+retryConfig:
+  enableRetry: true
+  maxRetryTimes: 10
+  policySets:
+    - "JobFailed"

@@ -1,0 +1,111 @@
+{
+  "locked_at": "2026-12-09",
+  "purpose": "s3 heterogeneous multi-agent RL on AReaL (plan v2) — dependency / data pin. Every formal run must re-verify these digests before launch; a drifted row invalidates comparability.",
+  "framework": {
+    "name": "AReaL",
+    "version": "v2.1.2",
+    "git_sha": "f5706481368e1c61dc4dbbb04561c6a881cc793a",
+    "persistent_clone": "third_party/AReaL (patched working copy, same SHA)",
+    "reference_clone": "/tmp/areal_src (verification only; formal installs pin this SHA)",
+    "verified_api_facts": [
+      "RolloutWorkflow.arun_episode(engine, data) — one call = one logical rollout, may return multi-row [R, W] dict",
+      "RolloutGroup(row_counts, rewards) metadata; row_counts entries must be positive integers",
+      "AdvantageInputs(data, config, meta, ...) / AdvantageResult(advantages, returns, loss_mask, logprobs, rewards, total_rewards, kl_rewards, extras); extras key input_token_loss_mask is a recognized DERIVED_FIELD",
+      "actor._compute_advantages receives a batched padded [bs, seq] dict via batched_call(pass_meta=True)",
+      "ModelRequest(rid, input_ids, gconfig, tokenizer); ModelResponse(input_tokens, output_tokens, output_logprobs, output_versions, stop_reason in {length, stop, tool_calls, abort})",
+      "GenerationHyperparameters supports per-request seed and lora_name",
+      "GenerationHyperparameters field set (verified r9 2026-12-10): n_samples/max_new_tokens/min_new_tokens/max_tokens/greedy/top_p/top_k(int(1e8) default)/temperature/stop_token_ids/ignore_eos/skip_special_tokens/stop/frequency_penalty/seed/lora_name/use_beam_search/reward_normalization* — NO min_p; vllm_remote.py builds the flat request payload from gconfig fields directly (greedy→temperature 0.0) and forwards gconfig.seed when set",
+      "versions convention: -1 on context positions, weight version on sampled tokens; InferenceEngine.get_version()",
+      "workflow instances pass through directly (isinstance RolloutWorkflow branch in remote_inf_engine.py)",
+      "PPOTrainer(config, train_dataset) accepts plain torch Datasets",
+      "patch point: areal/trainer/rl_trainer.py — marl_step_preprocess before actor.compute_advantages; skip ppo_update + step_lr_scheduler when T_all=0",
+      "config schema: fileroot lives at cluster.fileroot (NOT top-level); experiment_name/trial_name/seed/total_train_epochs are top-level; saver/recover/evaluator/stats_logger/rollout/actor carry mandatory experiment_name+trial_name(+fileroot) filled via ${experiment_name}/${trial_name}/${cluster.fileroot} interpolation",
+      "actor.kl_ctl is dual-form: load_expr_config returns the float as-is (r7 runtime-verified 2026-12-10: 'float' object has no attribute 'horizon'); dataclass KLControllerConfig(horizon/method) appears only after trainer-stage resolution — frozen-settings checks must accept both and read .horizon on the dataclass form",
+      "load_expr_config accepts out-of-repo absolute --config paths (CPU-verified 2026-12-09, /tmp/areal_run_probe/sanitized.yaml)",
+      "backend spec grammar ModelAllocation.from_str: 'vllm:d1'/'fsdp:d1' style dims (d=dp, t=tp, p=pp) — grammar-verified; fsdp forbids pp>1/ep>1; rollout and actor carry their backend in SEPARATE per-engine fields ( '|' colocate chains exist in the grammar but our configs do not use them)",
+      "scheduler.type dispatch in rl_trainer._init_scheduler: local|ray|slurm; recover.mode in {on, off, auto, disabled}"
+    ],
+    "patch": "patch/rl_trainer_marl_team_equal.patch (dry-run verified against the locked SHA)"
+  },
+  "runtime_env": {
+    "python": "3.12.3",
+    "queue_runtime_r8": "bootstrap t-20261210080226-6hfuo (env report runs/areal_env/bootstrap_r8_*.json): python 3.12.13, torch 2.10.0+cu128, transformers 5.7.0, vllm 0.19.1, areal source /tmp/AReaL-smoke (patched copy of third_party/AReaL); CPU node (no GPU/driver)",
+    "torch": "2.10.0+cu128 (queue GPU runtime, verified smoke r18) | 2.15.0 (CPU reference environment, pre-Phase-1)",
+    "cuda": "driver 580.105.08, NVIDIA M402 80GB HBM3 x2 (smoke r18 gpu.txt)",
+    "vllm": "0.19.1 (queue GPU runtime, smoke r18)",
+    "transformers": "5.24.1"
+  },
+  "model": {
+    "name": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "local staged snapshot /mnt/songzijun/models/Qwen3-4B-Instruct-2507 (config.json sha256 5beea1a4a34c62782bfb2f911c606741a3bab8f92d80a118fa053c28af12e8ba; verified against smoke r18 model_pins.json, t-20261212170001-twig3)",
+    "chat_template_hash": "sha256 64f85b198065d0fba2a81f37e10ed68161ce2c19a754c7100e67e0ca2ee9c326 (served tokenizer chat template; verified against smoke r18 model_pins.json)",
+    "lora": {
+      "r": 16,
+      "alpha": 32,
+      "dropout": 0.0,
+      "target_modules": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj"
+      ]
+    },
+    "optimizer_lr": 5e-06
+  },
+  "frozen_sampling": {
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": 100000000,
+    "frequency_penalty": 0.0,
+    "greedy": false,
+    "note": "field set verified against real GenerationHyperparameters (areal/api/cli_args.py:172 @ locked SHA); this version has NO min_p field (r9 bootstrap caught the TypeError) — 'no min_p' is enforced by absence; top_k uses AReaL's disabled convention int(1e8); vllm_remote.py maps gconfig fields directly into the request payload and passes gconfig.seed per request"
+  },
+  "frozen_actor": {
+    "loss_aggregation": "token_mean",
+    "eps_clip": 0.2,
+    "kl_ctl": 0.0,
+    "importance_sampling_level": "token",
+    "use_decoupled_loss": false,
+    "recompute_logprob": false,
+    "adv_norm": null,
+    "reward_norm": null,
+    "rejection_sampling": null,
+    "dynamic_bs": false,
+    "max_head_offpolicyness": 0
+  },
+  "environments": {
+    "s3_aggregation": {
+      "fixture_mode": true,
+      "digest_source": "configs/benchmarks/s3_aggregation.yaml"
+    },
+    "s3_exploration": {
+      "fixture_mode": true,
+      "digest_source": "configs/benchmarks/s3_exploration.yaml"
+    },
+    "webshop": {
+      "fixture_mode": true,
+      "digest_source": "configs/benchmarks/webshop.yaml",
+      "note": "official WebShop assets staged later replace fixture digests; grader version pinned at that point"
+    }
+  },
+  "data": {
+    "task_schedule": "exported once per training seed by marl.backends.areal.train.export_task_schedule (fixture tasks; sha256 recorded into the run's resolved_config.json at export time)",
+    "note": "real split manifests (train/dev/calibration/test) get digests here when staged; fixture_mode runs are smoke/diagnostic class and never formal"
+  },
+  "experiments": {
+    "arms": [
+      "e0",
+      "e1",
+      "e2",
+      "e4"
+    ],
+    "primary_comparison": "e4 - e2",
+    "arm_diff_allowed_fields": [
+      "runtime.team_size",
+      "runtime.communication",
+      "runtime.role_profile",
+      "training.advantage",
+      "training.graph_coef"
+    ]
+  }
+}

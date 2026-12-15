@@ -1,0 +1,18 @@
+# s3 AReaL Phase-3 formal pilot 发车条目（12-13 用户批准）
+# 发车链: p1 t-20261213072031-rugtn（挂死：consumer_batch_size 漏）
+#         p2 t-20261213101222-tfjqr（rc0 早退：8 任务÷P=4=2 步/epoch < updates=30）
+#         p3 t-20261213194527-7abkx（降级 diagnostic：trial 身份泄漏+旧 ckpt 未清，见文档 item 47）
+#         p4 t-20261214003906-bqz65（在轨：trial_name 强制派生 + STAGE0 预清 + 门修正）
+# 命令与 yaml 等价的 CLI 提交（纯 CLI --juicefs_mount_configs 显式挂载军规）：
+#   cml custom_train submit --job_name s3-areal-webshop-pilot-8gpu-e2e4-seed17-20261213-p4 \
+#     --image_url <IMAGE_URL> \
+#     --image_command '<mount-wait 180x20s + exit 97; AREAL_PILOT_TAG=p4 bash scripts/areal_webshop_pilot.sh | tee runs/areal_pilot/p4_console.log; exit ${PIPESTATUS[0]}>' \
+#     --framework pytorch --queue_id <QUEUE_ID> --priority 5 --tag <QUEUE_TAG> \
+#     --resource_configs '[{"nodeRole":"worker","nodeNumber":1,"perNodeResourceSpec":{"resourcePriority":"GUARANTEED_PUBLIC","resourceName":"<RESOURCE_NAME>","resourceNumber":8}}]' \
+#     --retry_config '{"enableRetry":true,"maxRetryTimes":10,"policySets":["JobFailed"]}' \
+#     --juicefs_mount_configs '[{"volume":"<JUICEFS_VOLUME>","mountPath":"/mnt/songzijun","juiceFsCluster":"<JUICEFS_CLUSTER>","readOnly":false}]'
+# 训练配置: configs/areal/webshop_8gpu_pilot.yaml（E2 臂 + E4 臂顺序各 30 步，
+#   seed 17，P=4×G=4，vllm:d6 + fsdp:d2，fixture 目录数据=与冒烟同语义）
+# 脚本: scripts/areal_webshop_pilot.sh（冒烟 r18 同链路放大；STAGE 5 门=
+#   双臂 train done + 步数 ≥30 + M=4 分母 + 身份 pin 与 r18 逐位比对）
+# 预估: 每臂约 6-12h，双臂顺序 ~24h（上卡后按实测刷新）

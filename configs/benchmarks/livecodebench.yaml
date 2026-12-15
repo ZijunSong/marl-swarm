@@ -1,0 +1,17 @@
+# LiveCodeBench (spec §6.2): frozen release_v6 evaluation set; training pool
+# attaches CodeContests' locked train split when staged.
+benchmark:
+  name: livecodebench
+  score_mode: binary
+  fixture_mode: true
+  assets:
+    action_protocol: structured_tools
+
+runtime:
+  team_size: 3
+  submission_mode: single_submit
+  team_token_budget: 24576
+  team_env_action_budget: 40
+  team_test_exec_budget: 24
+  max_tool_requests: 160
+  chunk_tokens: 768

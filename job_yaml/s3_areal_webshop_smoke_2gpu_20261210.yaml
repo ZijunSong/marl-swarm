@@ -1,0 +1,25 @@
+# s3 AReaL Phase-1 两卡 webshop 冒烟（1 次真实更新；smoke 级，非正式）。
+# 前置: CPU 自举 r10 全绿（t-20261210102400-23w7u, 75/75 真包回归过）。
+# 文档: docs/s3_areal_migration_20261209.md
+jobName: "s3-areal-webshop-smoke2gpu-20261211-r6"
+description: "s3 AReaL webshop smoke r6: back to 2-GPU FRACTIONAL allocation — fractional pods have many more candidate nodes (mount-healthy ones reachable; r5 is wedged on <NODE> by retry node stickiness, 3 losses in a row). 2-GPU is the smoke semantic anyway (CUDA_VISIBLE_DEVICES=0,1). Same mount-wait 3600s + retry 10. smoke-level, NOT formal."
+accessType: "PUBLIC"
+tags: ["<QUEUE_TAG>"]
+imageConfig:
+  imageUrl: "<IMAGE_URL>"
+  imageCommand: "mkdir -p /mnt/songzijun/marl-swarm/runs/areal_smoke 2>/dev/null; probe=/mnt/songzijun/marl-swarm/scripts/areal_webshop_smoke.sh; for i in $(seq 1 180); do [ -f $probe ] && break; if [ $((i % 10)) -eq 0 ]; then echo \"[mount-wait] probe $i/180 $(date +%H:%M:%S) still waiting\"; fi; sleep 20; done; if [ ! -f $probe ]; then echo \"FATAL: /mnt/songzijun not visible on $(hostname) after 3600s (juicefs mount flap)\"; mount | grep -i juicef; df -h /mnt 2>&1 | head -5; exit 97; fi; export CUDA_VISIBLE_DEVICES=0,1; AREAL_SMOKE_TAG=r6 bash $probe 2>&1 | tee /mnt/songzijun/marl-swarm/runs/areal_smoke/r6_console.log; exit ${PIPESTATUS[0]}"
+queueId: "<QUEUE_ID>"
+priority: 5
+framework: "pytorch"
+resourceConfigs:
+  - nodeRole: "worker"
+    nodeNumber: 1
+    perNodeResourceSpec:
+      resourcePriority: "GUARANTEED_PUBLIC"
+      resourceName: "<RESOURCE_NAME>"
+      resourceNumber: 2
+retryConfig:
+  enableRetry: true
+  maxRetryTimes: 10
+  policySets:
+    - "JobFailed"

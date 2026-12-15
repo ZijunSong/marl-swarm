@@ -1,0 +1,9 @@
+# E0 (spec §9.3): single-agent control — no communication, pure team advantage.
+# Diff vs benchmark layer is restricted to the contrast fields.
+runtime:
+  team_size: 1
+  communication: false
+  role_profile: general
+
+training:
+  advantage: team

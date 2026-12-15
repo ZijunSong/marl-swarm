@@ -1,0 +1,24 @@
+# Collaboration-graph credit defaults (spec §8.2-8.5).
+# Propagation: gamma per reverse edge, trusted decisions retain `retain`,
+# max_hops bounds traversal; calibration multiplies strengths by
+# (0.5 + 0.5 * p_hat) once >= min_support comparable pairs exist.
+gamma: 0.8
+retain: 0.5
+max_hops: 12
+
+edge_strengths:
+  decision_effect: 1.0      # decision -> its executed effect
+  artifact_use: 1.0         # artifact version -> consuming tool call
+  state_read: 0.75          # state version -> consuming decision
+  message_read: 1.0         # message -> explicit read
+  use_declared: 0.35        # declared-but-unconsumed `uses`
+  use_consumed: 1.0         # consumed `uses`
+  outcome: 1.0              # observation/artifact -> sealed outcome
+
+anchors:
+  progress_cap: 0.5         # total absolute progress anchor mass per team
+
+calibration:
+  min_support: 20           # comparable pairs required to refit a strength
+  zero_effect_eps: 1.0e-6
+  output_dir: configs/graph/calibrated

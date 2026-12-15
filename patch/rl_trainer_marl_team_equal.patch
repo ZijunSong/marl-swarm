@@ -1,0 +1,38 @@
+--- a/areal/trainer/rl_trainer.py
++++ b/areal/trainer/rl_trainer.py
+@@ -1137,6 +1137,21 @@
+                         traj["prox_logp"] = logp
+                     self.actor.get_device_stats().log("recompute logp")
+ 
++            # marl (s3 plan v2 §5.1/§5.2): whole-step preprocessing before
++            # advantage computation.  Gates on the marl identity key carried
++            # by every MarlGroupWorkflow row, so non-marl workflows are
++            # unaffected.  Returns the empty-batch flag (T_all == 0): the
++            # update below is skipped while the task schedule stays accounted
++            # and the same weights publish through the normal version sync.
++            marl_skip_update = False
++            if any("marl_task_slot" in t for t in rollout_batch):
++                from marl.backends.areal.train import marl_step_preprocess
++                marl_skip_update = marl_step_preprocess(
++                    rollout_batch,
++                    config,
++                    global_step=global_step,
++                )
++
+             with (
+                 stats_tracker.record_timing("compute_advantage"),
+                 perf_tracer.trace_scope(
+@@ -1190,8 +1205,11 @@
+                     if config.rollout.mask_stale_tokens
+                     else {}
+                 )
+-                self.actor.ppo_update(adv_batch, **update_kwargs)
+-                self.actor.step_lr_scheduler()
++                # marl: skip optimizer + LR scheduler on an empty step
++                # (T_all == 0, §5.1); the step still counts in the schedule.
++                if not marl_skip_update:
++                    self.actor.ppo_update(adv_batch, **update_kwargs)
++                    self.actor.step_lr_scheduler()
+                 self.actor.get_device_stats().log("ppo update")
+ 
+             if (

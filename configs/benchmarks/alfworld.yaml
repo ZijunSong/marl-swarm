@@ -1,0 +1,16 @@
+# ALFWorld (spec §6.3): official `won` signal; progress anchors only on
+# adapter-verified goal-object placements.
+benchmark:
+  name: alfworld
+  score_mode: binary
+  fixture_mode: true
+  assets:
+    action_protocol: structured_tools
+
+runtime:
+  team_size: 3
+  submission_mode: single_submit
+  team_token_budget: 16384
+  team_env_action_budget: 100
+  max_tool_requests: 200
+  chunk_tokens: 512

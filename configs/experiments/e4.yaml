@@ -1,0 +1,11 @@
+# E4 (spec §9.3): heterogeneous 3-agent + communication + collaboration-graph
+# decision-level credit (A = A_g + λ_graph · A_graph, λ_graph = 0.25).
+# Identical to e2 except training.advantage.
+runtime:
+  team_size: 3
+  communication: true
+  role_profile: general
+
+training:
+  advantage: collaboration_graph
+  graph_coef: 0.25

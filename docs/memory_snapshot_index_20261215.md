@@ -1,0 +1,37 @@
+# Memory Index
+
+- [正式任务先请示](feedback-formal-run-consent.md) — 用户令（12-09）：烟测/调试自主，正式测评/正式训练发起前必须先请示
+- [s3 marl-swarm AReaL 迁移线](s3-areal-migration-marl-swarm.md) — Phase 3 pilot p4 formal 收口（12-14）；Phase 2 开线（自主）：WS-A.1/A.2 落地 84/84、WS-B 探针 ✅ GREEN 收口（12-14 b10，十轮修复链：official_reward 0.025 done=true 官方分通路打通；适配语义 dict/小写/click[值] 已定案）→ WS-A.3 adapter 官方分支进行中；Phase 1 r18 GREEN；军规=身份字段强制派生/kill 收线清 checkpoints 子树/门常量真实样例校准/显式 juicefs juiceFsCluster 键名//mnt 三层兜底
+- [WebShop 9B iter2mc 线](webshop9b-iter2mc-line.md) — **✅✅✅ 12-14 全线收口**：final_test 三车 GREEN（E_full 0.2326/P_res 0.6516/T_R 0.6412/T_R_min 0.6412）但 **iter2 未晋级**（T_R −0.92pp vs iter1 0.6504、训练增益 CI 跨零、教师 bank 裸基座 −15.77pp 不 transfer）；residual 完全内化复现（T_R≡T_R_min）；iter1 学生 08dcebc9 仍为部署冠军；B2 通路验证可用；军规㉓㉔㉕㉖㉗
+- [VoiceAgent 全栈时延线](voiceagent-fullstack-latency-line.md) — **✅ E0 全线收口（12-14）**：A/A 两轮 succeed（aa1 4isur 56%/12%/11.52s、aa2 w1c0k 59%/13%/11.40s）、**冻结基线 Pass@1 56%/9秒率 12%/完成 p50 11.4s**、终版 results/e0_baseline_final/BASELINE_REPORT.md（E1 门=p50≥0.5s+9秒率配对≥5pp+配对设计）；坑=端点 fj2oq 被清→重部署 m5cbd 域名全链改/守望终态须写 succeed；**下一步 E1 部署对照（发车前请示）**；军规=formal 前验 deployment 非 404+models 200/benchmark skip 已存产物/改代码过新鲜度门/judge 对账按函数分组
+- [ALFWorld 9B iter2mc 线](alfworld9b-iter2mc-line.md) — 12-14 开线（用户令基于 step20 学生推 iter2）：父代=e858ef83 step_0020、失败面 32.6% 已写入 ITER2 PARENT CONTEXT；配置/入口/提单就绪回放全绿；smoke 6pwfz 在轨；formal 发车前请示
+- [ALFWorld 9B iter1mc 线](alfworld9b-iter1mc-line.md) — formal r2 vzpqd enqueued（用户批准）按小时守望；smoke r6 ✅ 实质 GREEN；军规①-⑪（cml 拒单 rc=0 假成功须 list 验证等）
+- [WebShop 9B iter1mc 线](webshop9b-iter1mc-line.md) — ✅✅ 12-11 收口：冠军 6d0005fa→08dcebc9→21 代 T_R 0.6504（内化+42pp）；42 代 RED 崩塌入档；军规⑲ smoke 须对比同代 formal 读数
+- [WebShop 27B iter2 自进化线](webshop27b-iter2-selfevolve-line.md) — iter2 收口（0.5ep 640063a3 高点、1ep be842194 入档不晋级）；iter1 1ep 补线 kq9ka ✅→测评 formal 三车在轨（uuhhp/u2pe7/khqdu）；用户令真-epoch 双轨（71步/142步）kit 落地、8 卡 smoke 双 GREEN→formal 双轨在轨（hmgep/996yc）；**iter1 1ep 三车收齐终答 0.6598→0.6874=+2.76pp 三 seed 全正（新任务增益 vs iter2 同数据二遍 −0.93pp）；军规㊿ value=官方分值 success≠分值**；军规=submit 失败先清点占卡/身份门读嵌套字段/改 spec 停车重提/收线 stop 残余 retry 车/python -c 读 heredoc 用 stdin
+- [composition-eval P0 线](composition-eval-p0-line.md) — ✅ 三模型 4,320 eps 收口；P0-R + A 阶段审计完成（427 条纯回执=组合损失主形态，非能力）；P1-B 协议对齐优先，正式跑待拍板；军规=--output 绝对路径/A 回执须在 B 前/贡献恒等式只列失败形态
+- [ALFWorld 27B iter1mc 线](alfworld-iter1mc-line.md) — iter1 收口（final_test +4.98pp 决定性）；iter2 线：**四组表全齐收口（12-15 03:49）**：①71.64±0.75/②74.88±1.14/③0.5ep 76.37±1.14/④1ep 79.35±3.37，1ep 门=训练增益 +7.711pp 决定性+部署超教师 +4.478pp 决定性（merge=runs/iter2mc_finaltest_1ep_merged_20261215.json）；**iter1 42 步（B2 export ac4ad511）评测在轨（12-15 用户批探针+final_test 全套）**：五格 r3 套件 fork 落地、身份根 banks/iter1mc_42step_20261215 跑绿（worker 58fe337c）、探针烟测 gtj3f enqueued、cron 92042978 守望→绿后探针 formal→finaltest 三车→对比 21 步 71.64±0.75；军规=launch 幂等门拒覆写 differing copy
+- [RSI 恢复闭环 v2 线](rsi-stagnation-recovery-v2-line.md) — C1 线：executed 63/79、$7489/$11700、开口 15（slot [7,2,5,1]）；slot-1 静默死亡已手动补车、launcher wrapper 已杀（重启责任在守望 tick）；work-proportional 帽修正案落地（ee67a57）；key 守望 v3；postpass 已实现待收尾跑
+- [WebShop 9B round-1R 线](webshop-round1r-mc-9b-line.md) — ✅ 12-11 收口：结构达成质量门未过（探针不超越）；Teacher ft CI 跨零不晋级；后续=iter1mc 捆绑信封线
+- [WebShop 27B iter1mc 线](webshop27b-iter1mc-line.md) — ✅✅✅ 12-11 formal 收口：T 0.6598 vs M_0 0.3471（内化>>运行时+24.68pp）、部署可甩 bank；军规=守望读数用 per_task_rows 口径
+- [jslim 后端 10K SFT 线](jslim-backend-sft-10k-line.md) — ✅ 全链收口：v3 GREEN（Pass@1 18%→77%）；语音栈 SFT formal ✅ judge 45/100；FP8 臂+延迟归因文档已出；军规=配额 running+enqueued 合并算/cat 拼接 tar 须 -i/cgroup 禁 52GB 任务
+- [QREG v6 decode A/B 线](qreg-v6-decode-normalized-line.md) — **✅✅ 12-14 全链收口**：A/B formal 312 双 GREEN → FP8 双部署（B s-…k8o87 / A s-…ro3nx，各 2 卡）→ 246 题评测：B qr +3.66pp/异常 1.69%/fin 打平；**A qr +5.29pp/异常 0.00%/限时 2s+3s 双正**（回复 fin −0.057）→ 报告 MSA_MODEL_EVAL_REPORT.md（双线+分域+子维度+GSB+限时）；选型=召回/协议/低时延 A、回复均衡 B；军规=异常率须排除 curate+end 合法轮/p4t 白名单拒 mode 等四参/ready 判据 /v1/models 200
+- [msarlline QREG v5 线](msarlline-qreg-v5-line.md) — msa-model-eval ✅✅ PASS 建议发布；WS5 formal ✅ GREEN（45h 8 死全 retry 自愈）；WS6 三臂评测待拍板；FP8 部署 ✅；军规⑤系列（长车判活三件套/cuDNN 死亡节律可破/dump sidecar 双 schema）
+- [msarlline QREG v4 线](msarlline-qreg-v4-line.md) — ✅✅✅ 全链收口 GREEN 建议发布（jvzwk→FP8→部署→eval 全正）；军规①-⑭（running 穿透日志判真伪/降拓扑非合法降级/FAIL 反常先验伪象）
+- [WebShop round B1 线](webshop-roundb-line.md) — ✅ 全线收口：C 冠军 47fa67e6、B1 剪除内化 PASS（+10.94pp 决定性、剪除代价零）、final_test 三格收口、27B formal o5e2c PASS；视图层线关闭（信息丢失非杠杆）
+- [GitHub 推送方法](github-push-capability-evolution.md) — PAT 在 mify_api.env、必须 ${VAR} 引用、分支 rsi-implementation、出网慢后台推
+- [RSI 轮次线 20261202](rsi-round-20261202-line.md) — 27B 开发晋级成立；9B 未过但 C_E−C_R≡0；B1-D legacy 臂收口（D_R +21.35pp）；final_test 对齐线双模型收口；军规㊵-㊿（看门狗拆引信/describe+clone 恢复/分车 sed 核 export）
+- [A4 线 query-aux 双臂续训](a4-query-aux-line.md) — ✅ 12-03 终结：A3r2 37.90 最优、A4−A3=否（联合 RL 没跑赢分别练好再拼）
+- [ALFWorld 1ep 三臂线](alfworld-1ep-threearm-line.md) — ✅ 12-02 收口 10/10：HarnessOPD 双轴全胜 Only-RL、内化>运行时挂 harness；军规=毒 ckpt 改名躲 glob/一次性 tag
+- [msa-rl 27B 训练工作线](msa-rl-27b-training-setup.md) — 1201cd 双车收车+终表；LAGR 时延奖励线开线；军规=tee 日志判据/挂死探针方法/新观测键三面落点
+- [RSI HarnessOPD ALFWorld 线](rsi-harnessopd-alfworld-line.md) — ✅ 11-30 整线收口：E1 全绿、E2 四判定全 RED；军规=data prepare 覆写/eval manifest 绝对路径
+- [search_agent_latency A/B 线](searchagent-latency-AB-line.md) — ✅ B 线 12-02 收口：EM_all 四 split 全线 base<sft<rl；汇总文档已落盘
+- [voiceagent FDB-SFT 线](voiceagent-fdb-sft-line.md) — 四行终表 formal（5K Pass 9.3%/委派过冲、2K 精度最优）；军规=v3 主表口径唯一依据=本地官方代码
+- [voiceagent 10K v3 重建线](voiceagent-10k-v3-rebuild-line.md) — ✅ 12-04 收口：过冲崩塌未复现、质量轴 +18~30% 但 missing +31%；军规=E37 判分 env 五件套/yaml heredoc 断言逐字本地跑
+- [msa-1201d 双部署线](msa-1201d-deploy-line.md) — ✅ 收口：BF16/FP8 双端点烟测全过；军规=service 上限 12 含 stopped/running≠HTTP 就绪
+- [FDB API 模型基线线](fdb-api-models-line.md) — ✅ 12-04 收口：v3 ds Pass@1 12.0% 零样本最优；军规=模型 id 必带 owned_by 前缀/gpt-5 系禁 temperature
+- [τ-Voice 评测线](tauvoice-eval-line.md) — ✅ 12-13 收口：SFT −6.1pp 负迁移（p=0.0115）；pod <INTERNAL_IP> 待指示停；军规=TTS 代理无 /v1/models/ trafficPort 探针 5min 杀容器（用 8125 恒 200 口）
+- [TensorBoard 直读方法](tensorboard-api-access.md) — <INTERNAL_IP> data provider API；gzip 必须 --compressed- [WebShop 9B iter2mc 多组件自进化线](webshop9b-iter2mc-line.md) — **12-11 开线；12-14 formal r2 ✅ GREEN 冠军 1e634506（step_guidance I/step_counter R/finish_price_check R）+ 三 bank 编译 ✅ → 训练 kit（B2 init-adapter 通路，学生从 08dcebc9 起步、教师=iter1 学生、全新 21 步）→ 12-14 07:57 smoke cnvbl 上车（提单连环拒排查三层剥离：军规㉓ image_command ~25KB 上限报 SQL DataException、军规㉔ 自家探针占卡顶爆配额）→ smoke→formal 接棒链在轨（formal 已批配额空即发）→ final_test（请示）**
+
+- [VoiceAgent 后端10K 协同进化线](voiceagent-backend10k-collab-line.md) — 12-14 formal 10K 产物落地（旧池4000+S配对5000+修复1000）、verify ok；12-15 后端 SFT smoke ✅ + formal t-…6rxor 排队；军规=严格三键去重/表层40x40按域唯一/after_turn 前端目标去泄漏/前端单句化/V2 prep 走 env 注册表
+- [VoiceAgent 前端10K 协同进化线](voiceagent-frontend-coevo-10k-line.md) — 12-15 数据+SFT 链路落地；smoke t-…wrcv5 GREEN，formal t-…q1onv 排队；代码 ef9f476 已推
+- [V7 逐轮信用分配线](credit-v7-line.md) — 12-15 落地 turn_gain/reward_to_go（纯数学+桥接+trainer hook，env 门控默认关）；单测 50/50、replay --demo 文档数值 PASS；下一步 shadow 烟测→三臂对照，正式发车请示

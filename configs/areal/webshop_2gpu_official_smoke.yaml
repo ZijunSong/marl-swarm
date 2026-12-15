@@ -1,0 +1,166 @@
+# WebShop two-GPU OFFICIAL-mode smoke (Phase 2 WS-D).
+# Same skeleton as webshop_2gpu_smoke.yaml (r18 GREEN identity pins intact);
+# marl.benchmark_overrides REPLACES the benchmark layer wholesale
+# (train.py resolve_marl_config), so it must carry every field of
+# configs/benchmarks/webshop.yaml with fixture_mode flipped to false.
+# Task source = frozen goals train [1500, 1500+8); grader = official
+# (webshop_official_reward_v1); env = full official assets (5.5GB products +
+# Lucene indexes v0) shared per rollout-worker process via
+# OfficialWebShopRuntime; official_items_file/official_num_products knobs
+# stay unset on purpose (full variant) — a 1k variant would starve the
+# fail-loud goal lookup (13 goals vs 8 frozen train-slice goals).
+#
+#   python -m marl.backends.areal.train \
+#       --config configs/areal/webshop_2gpu_official_smoke.yaml \
+#       --experiment e2off --seed 17
+
+experiment_name: s3_webshop_smoke
+trial_name: e2off-seed17
+tokenizer_path: ${actor.path}
+seed: 17
+total_train_epochs: 1
+
+dynamic_bs: false
+critic: null
+ref: null
+cluster:
+  fileroot: runs      # run_dir = fileroot/experiment_name/trial_name
+  n_nodes: 1
+  n_gpus_per_node: 2
+scheduler:
+  type: local
+train_dataset:
+  batch_size: 1                 # = P
+  shuffle: false
+gconfig:
+  n_samples: 1
+  temperature: 1.0
+  top_p: 1.0
+  frequency_penalty: 0.0
+  reward_normalization: false
+rollout:
+  experiment_name: ${experiment_name}
+  trial_name: ${trial_name}
+  fileroot: ${cluster.fileroot}
+  tokenizer_path: ${tokenizer_path}
+  _version: v1
+  backend: "vllm:d1"
+  consumer_batch_size: ${train_dataset.batch_size}
+  max_head_offpolicyness: 0
+  use_lora: true
+  scheduling_spec:
+    - task_type: worker
+      port_count: 2
+      gpu: 1
+      mem: 32
+      cmd: python -m areal.infra.rpc.rpc_server
+vllm:
+  model: ${actor.path}
+  enable_lora: true
+  max_lora_rank: 16
+actor:
+  experiment_name: ${experiment_name}
+  trial_name: ${trial_name}
+  path: /mnt/songzijun/models/Qwen3-4B-Instruct-2507
+  _version: v1
+  backend: "fsdp:d1"
+  dtype: bfloat16
+  attn_impl: eager
+  disable_dropout: true
+  gradient_checkpointing: true
+  use_lora: true
+  scheduling_spec:
+    - task_type: worker
+      port_count: 2
+      gpu: 1
+      mem: 32
+      cmd: python -m areal.infra.rpc.rpc_server
+  weight_update_mode: disk
+  lora_rank: 16
+  lora_alpha: 32
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+  optimizer:
+    lr: 5.0e-6
+    gradient_clipping: 1.0
+  mb_spec:
+    max_tokens_per_mb: 8192
+  ppo_n_minibatches: 2
+  loss_aggregation: token_mean
+  eps_clip: 0.2
+  eps_clip_higher: null
+  c_clip: null
+  kl_ctl: 0.0
+  importance_sampling_level: token
+  use_decoupled_loss: false
+  recompute_logprob: true
+  reward_bias: 0.0
+  reward_scaling: 1.0
+  reward_norm: null
+  adv_norm: null
+  rejection_sampling: null
+  mask_no_eos_with_zero: false
+  advantage:
+    compute:
+      implementation: marl.backends.areal.advantage.precomputed_team_advantage
+recover:
+  experiment_name: ${experiment_name}
+  trial_name: ${trial_name}
+  fileroot: ${cluster.fileroot}
+  mode: "on"
+  freq_steps: 1
+
+saver:
+  experiment_name: ${experiment_name}
+  trial_name: ${trial_name}
+  fileroot: ${cluster.fileroot}
+  freq_epochs: 1
+  freq_steps: null
+  freq_secs: null
+evaluator:
+  experiment_name: ${experiment_name}
+  trial_name: ${trial_name}
+  fileroot: ${cluster.fileroot}
+  freq_epochs: null
+  freq_steps: null
+  freq_secs: null
+stats_logger:
+  experiment_name: ${experiment_name}
+  trial_name: ${trial_name}
+  fileroot: ${cluster.fileroot}
+  wandb:
+    mode: disabled
+perf_tracer:
+  experiment_name: ${experiment_name}
+  trial_name: ${trial_name}
+  fileroot: ${cluster.fileroot}
+  enabled: false
+
+# ---- marl layer ------------------------------------------------------------
+marl:
+  benchmark_overrides:
+    # REPLACES the benchmark layer (train.py) — complete copy of
+    # configs/benchmarks/webshop.yaml with fixture_mode flipped
+    name: webshop
+    score_mode: official_reward
+    fixture_mode: false
+    assets:
+      catalog_size: 200
+      action_protocol: structured_tools
+      webshop_root: /mnt/songzijun/datasets/webshop
+      frozen_goals_file: frozen_goals.json
+      train_split_start: 1500
+    runtime:
+      team_size: 3
+      submission_mode: single_submit
+      team_token_budget: 16384
+      team_env_action_budget: 80
+  workflow_concurrency: 2
+  max_group_retries: 2
+  runtime:
+    team_token_budget: 3072
+    chunk_tokens: 128
+    max_request_tokens: 128
+    context_limit: 4096
+  rollout:
+    problems_per_update: 1      # P
+    attempts_per_problem: 2     # G

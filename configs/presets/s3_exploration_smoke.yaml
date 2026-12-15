@@ -1,0 +1,29 @@
+# CPU smoke preset: s3 exploration fixture, depth 3 (391 rooms).
+# Fixture-level validation only — not a formal result.
+benchmark:
+  name: s3_exploration
+  score_mode: binary
+  assets:
+    depth: 3
+
+runtime:
+  team_size: 4
+  communication: true
+  role_profile: general
+  submission_mode: first_env_success
+  team_token_budget: 16384
+  team_env_action_budget: 400
+  max_tool_requests: 600
+  chunk_tokens: 256
+  seed: 17
+
+rollout:
+  engine: scripted
+  attempts_per_problem: 4
+
+training:
+  token_cost_coef: 0.25
+  advantage: collaboration_graph
+
+run:
+  run_dir: runs
